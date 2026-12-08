@@ -21,6 +21,7 @@ After the model answers, `enforce` checks the draft against the messages, counts
 - A message id that no tool returned is removed. A claim with none left is dropped.
 - A quote that is not an exact substring of a retrieved message (or a reviewed event quote) is removed. If the claim text was that quote, the claim is dropped.
 - For a first/last question, `find_first` and `find_last` also return the earliest or latest match per person and per source. Two matches from different people within an hour stay `ambiguous`, with both claims. The payload records the variants that were sent.
+- For said-first questions, shares and reels are dropped and a phrase next to a joke marker is ignored. Only spoken matches become the hit and the runners-up (`spoken_phrase_only` on the tool result).
 - Count and stats claims may only contain integers the tool returned.
 - Intimate lines (and the fixture marker `SYNTHETIC_INTIMATE`) are left out of tool results and claims unless the question asked for them.
 - A Conflict event, or a question about a fight, breakup, illness, or grief, sets `sensitivity` to `heavy`. A missing or unreadable sensitivity is `heavy`.

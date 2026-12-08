@@ -10,10 +10,10 @@ Ask it anything about us ("who said I love you first?", "when did we first call?
 
 > **Privacy first:** this runs on very personal data. Raw chats and the name map live in `data/`, which is gitignored. Never commit them, never put them in a public image or volume. The app has no login, so keep it off the open internet or put it behind a private network.
 
-It is a two-page site:
+The cottage opens three screens:
 
 - **Chat:** ask questions about our history. Every answer comes with a date and a short quote from the real conversation. If it can't find something, it says so instead of guessing.
-- **Timeline:** important moments (first messages, first "I love you", trips, birthdays, anniversaries) in date order. Milestones get a gold card and a pin. Each one links back to the original conversation and shows which app it came from.
+- **Timeline:** important moments (first messages, first "I love you", trips, birthdays, anniversaries) in date order, with the time on each card. Milestones get a gold card and a pin. Each one links back to the original conversation and shows which app it came from.
 - **Stats:** streaks, busiest days, who texts first, call counts.
 
 How the pipeline, retrieval, and the database work is in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -97,9 +97,9 @@ docker compose exec -T postgres pg_restore -U hec -d hec --clean --if-exists < h
 ```
 hec/
 ├── apps/
-│   ├── api/            chat + timeline endpoints
+│   ├── api/            chat, timeline, and stats endpoints
 │   ├── worker/         BullMQ workers that run the pipeline
-│   └── web/            canvas world, chat page, timeline page
+│   └── web/            canvas world, chat, timeline, and stats
 ├── packages/
 │   ├── core/           shared types (Message, Session, Event, Chunk)
 │   ├── db/             Postgres client, migrations, queries
@@ -128,7 +128,7 @@ Adapters stay inside `ingest`. Adding another source is a new folder under `src/
 
 ## Known tricky parts
 
-- **"Who said it first" is ambiguous.** Typed it, sent a heart, or said it on a call? The bot explains what it counted and names the app.
+- **"Who said it first" is ambiguous.** Typed it, sent a heart, or said it on a call? Shares, reels, and joke mentions are filtered out; the bot explains what it counted and names the app.
 - **Timeline quality depends on event extraction**, so manual review is not optional.
 - **Instagram encoding and WhatsApp dates are adapter problems.** Broken emoji stays inside the Instagram adapter; a wrong day/month reading is caught by ingest checks.
 - **WhatsApp may predate the Instagram export.** "First" is computed on the merged timeline, not the last file ingested.

@@ -188,9 +188,13 @@ The agent can use tools several times in a row and tries spellings and Hinglish 
 
 Several words are matched as a phrase. If the phrase never occurs, the words are matched on their own. If that misses too, the trigram comparison runs. The first comparison with any match is used, and `mode` says which. Every result set has a `total` (all matching messages, not just the page). Pages are 20 by default and at most 100. `next` is an opaque cursor, or null on the last page.
 
+### Said-first
+
+For "who said it first" questions the agent does not take raw keyword order at face value. Shares and reels are dropped (a reposted caption cannot become the first). A phrase next to a joke marker (`majak`, `joke`, `kidding`, …) is not counted as saying it. Only spoken matches become the hit and the runners-up, so an earlier joke does not look like a better answer to the model. The tool result marks `spoken_phrase_only: true` when that filter ran. Milestone rows on the timeline follow the same spoken-first rule (see Event extraction).
+
 ### Personality
 
-The warm, dry voice lives in `packages/persona` and only affects wording, never what gets searched. Tone can change without breaking accuracy.
+The warm, dry voice lives in `packages/persona` and only affects wording, never what gets searched. Tone can change without breaking accuracy. A failed or errored voice rewrite falls back to a short in-character line that keeps the receipts and adds no facts, instead of dropping into a neutral render.
 
 ### Which table answers which question
 
@@ -236,7 +240,7 @@ The review file lists each event with its date, category, title, summary, eviden
 
 **Milestone pins.** `events.highlight` is a second flag, separate from `on_timeline`. The UI draws a highlighted row as a gold card with a pin. It is not part of the interactive reviewer; it is set on the row for a curated milestone (migration `0006_event_highlight.sql`).
 
-A "first" milestone must agree with retrieval. Its `occurred_at` is the earliest **spoken** match for the phrase, and that message is the primary evidence. For said-first questions the chat uses the same rule: shares and reels are dropped (a reposted caption cannot become the first), and a phrase next to a joke marker (`majak`, `joke`, `kidding`, …) is not counted as saying it. Anniversaries sit on the date of the anniversary (the 23rd), even when the messages marking them arrived the next evening. Evidence ids come back primary-first, so the timeline's Read button opens the message the card is about. When correcting a milestone, also bump `data_version` after the update, or the timeline cache will keep the old row.
+A "first" milestone must agree with retrieval. Its `occurred_at` is the earliest **spoken** match for the phrase (same rule as Said-first above), and that message is the primary evidence. Anniversaries sit on the date of the anniversary (the 23rd), even when the messages marking them arrived the next evening. Cards show date and time in the display timezone. Evidence ids come back primary-first, so the timeline's Read button opens the message the card is about. When correcting a milestone, also bump `data_version` after the update, or the timeline cache will keep the old row.
 
 **Model.** Sarvam `sarvam-105b` through `POST /v1/chat/completions`, reasoning off, because thinking tokens count against the output cap. Requests are retried on network errors, 429, and 5xx, but not 400, 401, or 402. Cost is recorded per session in rupees (`cost_inr`) from the price table in `packages/llm`. Settings come from `.env`: `SARVAM_API_KEY`, `SARVAM_MODEL`, `EXTRACTION_CONCURRENCY` (default 2).
 
@@ -349,7 +353,7 @@ The app has no authentication. Keep the ports closed to the internet, or put the
 
 ## Known tricky parts
 
-- **"Who said it first" is ambiguous.** Typed it, sent a heart, or said it on a call? The bot explains what it counted and names the app.
+- **"Who said it first" is ambiguous.** Typed it, sent a heart, or said it on a call? Shares, reels, and joke mentions are filtered out; the bot explains what it counted and names the app.
 - **Timeline quality depends on extraction**, so manual review is not optional.
 - **Instagram encoding and WhatsApp dates are adapter problems.** Broken emoji stays in the Instagram adapter; a wrong day/month reading is caught by ingest checks.
 - **WhatsApp may predate the Instagram export.** Milestones are extracted from the merged timeline, so "first" is not whichever export was ingested last.
